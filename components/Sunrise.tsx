@@ -13,7 +13,7 @@ export default function Sunrise() {
       const qs = coords ? `?lat=${coords.lat}&lon=${coords.lon}` : "";
       return fetchJson<SunriseData>(`/api/sunrise${qs}`);
     },
-    { interval: 6 * 60 * 60 * 1000, maxStale: 24 * 60 * 60 * 1000 },
+    { interval: 6 * 60 * 60 * 1000, maxStale: 24 * 60 * 60 * 1000, locationDependent: true },
   );
 
   if (!data) return null;

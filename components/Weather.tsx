@@ -65,7 +65,7 @@ export default function Weather() {
 			const qs = coords ? `?lat=${coords.lat}&lon=${coords.lon}` : "";
 			return fetchJson<WeatherData>(`/api/weather${qs}`);
 		},
-		{ interval: 10 * 60 * 1000, maxStale: 6 * 60 * 60 * 1000 },
+		{ interval: 10 * 60 * 1000, maxStale: 6 * 60 * 60 * 1000, locationDependent: true },
 	);
 	const [open, setOpen] = useState(false);
 

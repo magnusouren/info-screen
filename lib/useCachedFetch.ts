@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { onLocationMoved } from "./geolocation";
 
 /**
  * Felles klient-cache for data som hentes fra /api/* («stale-while-revalidate»):
@@ -33,6 +34,8 @@ interface Entry {
 const STORAGE_PREFIX = "cache:v1:";
 const EMPTY: CacheState<never> = { data: null, error: null, updatedAt: null };
 const entries = new Map<string, Entry>();
+/** Nøkler som avhenger av posisjon og hentes på nytt når vi flytter oss. */
+const locationKeys = new Set<string>();
 
 function readStorage(key: string, maxStale: number): CacheState<unknown> | null {
   try {
@@ -84,11 +87,17 @@ function isStale(entry: Entry): boolean {
   return updatedAt === null || Date.now() - updatedAt >= freshFor(entry);
 }
 
-/** Henter nøkkelen på nytt nå (samtidige kall deler samme forespørsel). */
-export function revalidate(key: string): Promise<void> {
+/**
+ * Henter nøkkelen på nytt nå (samtidige kall deler samme forespørsel).
+ * Med `afterInflight` hentes det én gang til etter et pågående kall — for når
+ * forutsetningene har endret seg underveis (f.eks. ny posisjon).
+ */
+export function revalidate(key: string, afterInflight = false): Promise<void> {
   const entry = entries.get(key);
   if (!entry?.fetcher) return Promise.resolve();
-  if (entry.inflight) return entry.inflight;
+  if (entry.inflight) {
+    return afterInflight ? entry.inflight.then(() => revalidate(key)) : entry.inflight;
+  }
   entry.inflight = entry
     .fetcher()
     .then(
@@ -133,6 +142,9 @@ if (typeof window !== "undefined") {
   document.addEventListener("visibilitychange", onVisible);
   window.addEventListener("pageshow", onVisible);
   window.addEventListener("online", onVisible);
+  onLocationMoved(() => {
+    for (const key of locationKeys) revalidate(key, true);
+  });
 }
 
 export function useCachedFetch<T>(
@@ -144,9 +156,11 @@ export function useCachedFetch<T>(
     interval: number;
     /** Eldre data fra localStorage enn dette vises ikke (ms). */
     maxStale?: number;
+    /** Hent på nytt når posisjonen endrer seg merkbart (se getCoordsFast). */
+    locationDependent?: boolean;
   },
 ): CacheState<T> & { refresh: () => Promise<void> } {
-  const { interval, maxStale = Infinity } = options;
+  const { interval, maxStale = Infinity, locationDependent = false } = options;
   const fetcherRef = useRef(fetcher);
   useEffect(() => {
     fetcherRef.current = fetcher;
@@ -175,13 +189,14 @@ export function useCachedFetch<T>(
     const id = Symbol();
     entry.fetcher = () => fetcherRef.current();
     entry.intervals.set(id, interval);
+    if (locationDependent) locationKeys.add(key);
     restartTimer(key, entry);
     if (isStale(entry)) revalidate(key);
     return () => {
       entry.intervals.delete(id);
       restartTimer(key, entry);
     };
-  }, [key, interval, maxStale]);
+  }, [key, interval, maxStale, locationDependent]);
 
   const refresh = useCallback(() => (key ? revalidate(key) : Promise.resolve()), [key]);
   return { ...state, refresh };

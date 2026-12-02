@@ -21,7 +21,7 @@ export default function CityBike() {
 			const params = coords ? `?lat=${coords.lat}&lon=${coords.lon}` : "";
 			return fetchJson<CityBikeStation[]>(`/api/citybike${params}`);
 		},
-		{ interval: 30 * 1000, maxStale: 15 * 60 * 1000 },
+		{ interval: 30 * 1000, maxStale: 15 * 60 * 1000, locationDependent: true },
 	);
 	const station = data?.[0] ?? null;
 
