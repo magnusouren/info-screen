@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { fetchJson, useCachedFetch } from "@/lib/useCachedFetch";
 import {
   LightningIcon as Lightning,
   LightbulbIcon as Lightbulb,
@@ -91,25 +92,12 @@ function Row({ label, value }: { label: string; value: number }) {
 }
 
 export default function ElectricityPrice() {
-  const [data, setData] = useState<PricesData | null>(null);
-  const [error, setError] = useState(false);
+  const { data, error } = useCachedFetch<PricesData>(
+    "prices",
+    () => fetchJson<PricesData>("/api/prices"),
+    { interval: 60 * 60 * 1000, maxStale: 12 * 60 * 60 * 1000 },
+  );
   const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const res = await fetch("/api/prices");
-        if (!res.ok) throw new Error();
-        setData(await res.json());
-        setError(false);
-      } catch {
-        setError(true);
-      }
-    };
-    load();
-    const id = setInterval(load, 60 * 60 * 1000);
-    return () => clearInterval(id);
-  }, []);
 
   const currentPrice = data?.today
     ? toOre(data.today[new Date().getHours()]?.NOK_per_kWh ?? 0)

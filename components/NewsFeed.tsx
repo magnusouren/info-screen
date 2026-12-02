@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { fetchJson, useCachedFetch } from "@/lib/useCachedFetch";
 import { NewspaperIcon as Newspaper } from "@phosphor-icons/react";
 import type { NewsData } from "@/lib/types/news";
 import Skeleton from "./Skeleton";
@@ -12,33 +12,11 @@ export default function NewsFeed({
   category: "latest" | "sport";
   title: string;
 }) {
-  const [data, setData] = useState<NewsData | null>(null);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      try {
-        const res = await fetch(
-          `/api/news?category=${encodeURIComponent(category)}`
-        );
-        if (!res.ok) throw new Error();
-        const json = (await res.json()) as NewsData;
-        if (!cancelled) {
-          setData(json);
-          setError(false);
-        }
-      } catch {
-        if (!cancelled) setError(true);
-      }
-    };
-    load();
-    const id = setInterval(load, 5 * 60 * 1000);
-    return () => {
-      cancelled = true;
-      clearInterval(id);
-    };
-  }, [category]);
+  const { data, error } = useCachedFetch<NewsData>(
+    `news:${category}`,
+    () => fetchJson<NewsData>(`/api/news?category=${encodeURIComponent(category)}`),
+    { interval: 5 * 60 * 1000, maxStale: 24 * 60 * 60 * 1000 },
+  );
 
   return (
     <div className="flex flex-col sm:h-full sm:min-h-0 w-full">

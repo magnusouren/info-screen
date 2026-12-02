@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Scene, ScenesData } from "@/lib/types/scenes";
+import { fetchSmartThings, SmartThingsError, useCachedFetch } from "@/lib/useCachedFetch";
 
 const FAILED_FLASH_MS = 2000;
 const SUCCESS_FLASH_MS = 1500;
@@ -12,42 +13,16 @@ export type SceneStatus = "idle" | "firing" | "success" | "failed";
 
 /** Henter SmartThings-scener og eksponerer en funksjon for å aktivere dem. */
 export function useScenes() {
-  const [data, setData] = useState<ScenesData | null>(null);
-  const [error, setError] = useState(false);
-  const [connectUrl, setConnectUrl] = useState<string | null>(null);
+  const { data, error: fetchError } = useCachedFetch<ScenesData>(
+    "scenes",
+    () => fetchSmartThings<ScenesData>("/api/scenes"),
+    { interval: 60 * 1000 },
+  );
+  const error = fetchError !== null;
+  const connectUrl = fetchError instanceof SmartThingsError ? fetchError.connectUrl : null;
   const [firingIds, setFiringIds] = useState<Set<string>>(new Set());
   const [failedId, setFailedId] = useState<string | null>(null);
   const [succeededId, setSucceededId] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      try {
-        const res = await fetch("/api/scenes");
-        if (!res.ok) {
-          const json = (await res.json().catch(() => null)) as {
-            connectUrl?: string;
-          } | null;
-          if (!cancelled) setConnectUrl(json?.connectUrl ?? null);
-          throw new Error();
-        }
-        const json = (await res.json()) as ScenesData;
-        if (!cancelled) {
-          setData(json);
-          setError(false);
-          setConnectUrl(null);
-        }
-      } catch {
-        if (!cancelled) setError(true);
-      }
-    };
-    load();
-    const id = setInterval(load, 60 * 1000);
-    return () => {
-      cancelled = true;
-      clearInterval(id);
-    };
-  }, []);
 
   useEffect(() => {
     if (!failedId) return;

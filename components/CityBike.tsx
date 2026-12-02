@@ -4,8 +4,8 @@ import {
 	BicycleIcon as Bicycle,
 	LightningIcon as Lightning,
 } from "@phosphor-icons/react";
-import { useEffect, useState } from "react";
-import { getCoords } from "@/lib/geolocation";
+import { getCoordsFast } from "@/lib/geolocation";
+import { fetchJson, useCachedFetch } from "@/lib/useCachedFetch";
 import type { CityBikeStation } from "@/lib/types/citybike";
 import Skeleton from "./Skeleton";
 
@@ -14,34 +14,16 @@ function iconsForType(id: string) {
 }
 
 export default function CityBike() {
-	const [station, setStation] = useState<CityBikeStation | null>(null);
-	const [error, setError] = useState(false);
-
-	useEffect(() => {
-		let cancelled = false;
-		const load = async () => {
-			try {
-				const coords = await getCoords();
-				const params = coords
-					? `?lat=${coords.lat}&lon=${coords.lon}`
-					: "";
-				const res = await fetch(`/api/citybike${params}`);
-				if (!res.ok) throw new Error();
-				const json = (await res.json()) as CityBikeStation[];
-				if (cancelled) return;
-				setStation(json[0] ?? null);
-				setError(false);
-			} catch {
-				if (!cancelled) setError(true);
-			}
-		};
-		load();
-		const id = setInterval(load, 30 * 1000);
-		return () => {
-			cancelled = true;
-			clearInterval(id);
-		};
-	}, []);
+	const { data, error } = useCachedFetch<CityBikeStation[]>(
+		"citybike",
+		async () => {
+			const coords = await getCoordsFast();
+			const params = coords ? `?lat=${coords.lat}&lon=${coords.lon}` : "";
+			return fetchJson<CityBikeStation[]>(`/api/citybike${params}`);
+		},
+		{ interval: 30 * 1000, maxStale: 15 * 60 * 1000 },
+	);
+	const station = data?.[0] ?? null;
 
 	if (!station) {
 		return (

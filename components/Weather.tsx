@@ -5,8 +5,9 @@ import {
 	MapPinIcon as MapPin,
 	WindIcon as Wind,
 } from "@phosphor-icons/react";
-import { useEffect, useState } from "react";
-import { type Coords, getCoords } from "@/lib/geolocation";
+import { useState } from "react";
+import { getCoordsFast } from "@/lib/geolocation";
+import { fetchJson, useCachedFetch } from "@/lib/useCachedFetch";
 import type { WeatherData } from "@/lib/types/weather";
 import Skeleton from "./Skeleton";
 import Sunrise from "./Sunrise";
@@ -57,40 +58,16 @@ function PrecipitationBar({ data }: { data: WeatherData["precipitation"] }) {
 }
 
 export default function Weather() {
-	const [data, setData] = useState<WeatherData | null>(null);
-	const [error, setError] = useState(false);
-	const [open, setOpen] = useState(false);
-
-	useEffect(() => {
-		let cancelled = false;
-
-		const load = async (coords: Coords) => {
+	const { data, error } = useCachedFetch<WeatherData>(
+		"weather",
+		async () => {
+			const coords = await getCoordsFast();
 			const qs = coords ? `?lat=${coords.lat}&lon=${coords.lon}` : "";
-			try {
-				const res = await fetch(`/api/weather${qs}`);
-				if (!res.ok) throw new Error();
-				const json = (await res.json()) as WeatherData;
-				if (cancelled) return;
-				setData(json);
-				setError(false);
-			} catch {
-				if (!cancelled) setError(true);
-			}
-		};
-
-		let coords: Coords = null;
-		getCoords().then((c) => {
-			if (cancelled) return;
-			coords = c;
-			load(coords);
-		});
-
-		const id = setInterval(() => load(coords), 10 * 60 * 1000);
-		return () => {
-			cancelled = true;
-			clearInterval(id);
-		};
-	}, []);
+			return fetchJson<WeatherData>(`/api/weather${qs}`);
+		},
+		{ interval: 10 * 60 * 1000, maxStale: 6 * 60 * 60 * 1000 },
+	);
+	const [open, setOpen] = useState(false);
 
 	if (!data) {
 		if (error) {

@@ -1,7 +1,7 @@
 "use client";
 
 import { BusIcon as Bus } from "@phosphor-icons/react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import {
 	getServerStops,
 	getStops,
@@ -9,6 +9,7 @@ import {
 	subscribe,
 } from "@/lib/bus-stops";
 import { hexToRgba } from "@/lib/colorUtils";
+import { fetchJson, useCachedFetch } from "@/lib/useCachedFetch";
 import type { BusData } from "@/lib/types/bus";
 import BusSettingsModal from "./BusSettingsModal";
 import BusStopModal from "./BusStopModal";
@@ -107,9 +108,6 @@ function BusStopButton({
 
 export default function BusDepartures() {
 	const stops = useSyncExternalStore(subscribe, getStops, getServerStops);
-	const [data, setData] = useState<BusData | null>(null);
-	const [error, setError] = useState(false);
-	const [updatedAt, setUpdatedAt] = useState<string | null>(null);
 	const [openStop, setOpenStop] = useState<{ id: string; name: string } | null>(
 		null,
 	);
@@ -118,37 +116,20 @@ export default function BusDepartures() {
 	const stopsParam = stopsToParam(stops);
 	const empty = stops.length === 0;
 
-	useEffect(() => {
-		if (empty) return;
-		let cancelled = false;
-		const load = async () => {
-			try {
-				const res = await fetch(
-					`/api/bus?stops=${encodeURIComponent(stopsParam)}`,
-				);
-				if (!res.ok) throw new Error();
-				const json = (await res.json()) as BusData;
-				if (cancelled) return;
-				setData(json);
-				setUpdatedAt(
-					new Date().toLocaleTimeString("no-NO", {
-						hour: "2-digit",
-						minute: "2-digit",
-						timeZone: "Europe/Oslo",
-					}),
-				);
-				setError(false);
-			} catch {
-				if (!cancelled) setError(true);
-			}
-		};
-		load();
-		const id = setInterval(load, 30 * 1000);
-		return () => {
-			cancelled = true;
-			clearInterval(id);
-		};
-	}, [stopsParam, empty]);
+	const { data, error, updatedAt: updatedAtMs } = useCachedFetch<BusData>(
+		empty ? null : `bus:${stopsParam}`,
+		() => fetchJson<BusData>(`/api/bus?stops=${encodeURIComponent(stopsParam)}`),
+		// «om X min» er regnet ut på serveren, så gamle avganger vises ikke.
+		{ interval: 30 * 1000, maxStale: 3 * 60 * 1000 },
+	);
+	const updatedAt =
+		updatedAtMs === null
+			? null
+			: new Date(updatedAtMs).toLocaleTimeString("no-NO", {
+					hour: "2-digit",
+					minute: "2-digit",
+					timeZone: "Europe/Oslo",
+				});
 
 	if (empty) {
 		return (

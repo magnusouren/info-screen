@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { fetchJson, useCachedFetch } from "@/lib/useCachedFetch";
 import { CalendarBlankIcon as CalendarBlank } from "@phosphor-icons/react";
 import type { CalendarData, CalendarEvent } from "@/lib/types/calendar";
 import Skeleton from "./Skeleton";
@@ -59,31 +59,11 @@ function groupByDay(
 }
 
 export default function Calendar() {
-  const [data, setData] = useState<CalendarData | null>(null);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      try {
-        const res = await fetch("/api/calendar");
-        if (!res.ok) throw new Error();
-        const json = (await res.json()) as CalendarData;
-        if (!cancelled) {
-          setData(json);
-          setError(false);
-        }
-      } catch {
-        if (!cancelled) setError(true);
-      }
-    };
-    load();
-    const id = setInterval(load, 10 * 60 * 1000);
-    return () => {
-      cancelled = true;
-      clearInterval(id);
-    };
-  }, []);
+  const { data, error } = useCachedFetch<CalendarData>(
+    "calendar",
+    () => fetchJson<CalendarData>("/api/calendar"),
+    { interval: 10 * 60 * 1000, maxStale: 24 * 60 * 60 * 1000 },
+  );
 
   const groups = data ? groupByDay(data.events, new Date()) : [];
 

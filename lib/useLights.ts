@@ -1,7 +1,14 @@
-import { useEffect, useState } from "react";
 import type { LightsData } from "@/lib/types/lights";
+import {
+  fetchSmartThings,
+  mutate,
+  SmartThingsError,
+  useCachedFetch,
+} from "@/lib/useCachedFetch";
 
 type Patch = { switch?: "on" | "off"; level?: number; colorTemperature?: number };
+
+const KEY = "lights";
 
 async function send(deviceId: string, patch: Patch) {
   const res = await fetch("/api/lights", {
@@ -12,43 +19,19 @@ async function send(deviceId: string, patch: Patch) {
   if (!res.ok) throw new Error();
 }
 
+/** Lys per rom fra SmartThings. Hovedskjermen og lys-modalen deler samme
+ *  cache, så en endring ett sted vises umiddelbart det andre. */
 export function useLights() {
-  const [data, setData] = useState<LightsData | null>(null);
-  const [error, setError] = useState(false);
-  const [connectUrl, setConnectUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      try {
-        const res = await fetch("/api/lights");
-        if (!res.ok) {
-          const json = (await res.json().catch(() => null)) as
-            | { connectUrl?: string }
-            | null;
-          if (!cancelled) setConnectUrl(json?.connectUrl ?? null);
-          throw new Error();
-        }
-        const json = (await res.json()) as LightsData;
-        if (!cancelled) {
-          setData(json);
-          setError(false);
-          setConnectUrl(null);
-        }
-      } catch {
-        if (!cancelled) setError(true);
-      }
-    };
-    load();
-    const id = setInterval(load, 15 * 1000);
-    return () => {
-      cancelled = true;
-      clearInterval(id);
-    };
-  }, []);
+  const { data, error: fetchError, refresh } = useCachedFetch<LightsData>(
+    KEY,
+    () => fetchSmartThings<LightsData>("/api/lights"),
+    { interval: 15 * 1000 },
+  );
+  const error = fetchError !== null;
+  const connectUrl = fetchError instanceof SmartThingsError ? fetchError.connectUrl : null;
 
   const setLight = (deviceId: string, patch: Patch) => {
-    setData((prev) =>
+    mutate<LightsData>(KEY, (prev) =>
       prev
         ? prev.map((room) => ({
             ...room,
@@ -65,7 +48,8 @@ export function useLights() {
           }))
         : prev
     );
-    send(deviceId, patch).catch(() => setError(true));
+    // Feilet kommandoen, hent faktisk tilstand så UI-et ikke viser noe som ikke skjedde.
+    send(deviceId, patch).catch(() => refresh());
   };
 
   return { data, error, connectUrl, setLight };
