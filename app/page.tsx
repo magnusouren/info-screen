@@ -5,6 +5,7 @@ import Clock from "@/components/Clock";
 import Currency from "@/components/Currency";
 import ElectricityPriceClient from "@/components/ElectricityPriceClient";
 import ErrorBoundary from "@/components/ErrorBoundary";
+import Inside from "@/components/Inside";
 import LightsQuickControl from "@/components/LightsQuickControl";
 import News from "@/components/News";
 import Scenes from "@/components/Scenes";
@@ -66,6 +67,10 @@ export default function Page() {
 				<div className="border-t border-border sm:border-t-0 sm:bg-border max-sm:evening:hidden" />
 
 				<div className="min-w-0 overflow-hidden flex flex-col gap-4 lg:gap-6">
+					<ErrorBoundary label="Inne">
+						<Inside />
+					</ErrorBoundary>
+					<div className="border-t border-border" />
 					<ErrorBoundary label="Scener">
 						<Scenes />
 					</ErrorBoundary>
