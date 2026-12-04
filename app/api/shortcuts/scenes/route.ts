@@ -9,10 +9,16 @@ import { executeScene, fetchScenes } from "@/lib/smartthingsScenes";
 //   GET  /api/shortcuts/scenes                 → ["God morgen", "Kveld", …]
 //   POST /api/shortcuts/scenes {"name":"Kveld"} → { ok: true, scene: "Kveld" }
 //
-// `name` kan også sendes som ?name=… i URL-en. Navnet matches uten hensyn
-// til store/små bokstaver.
+// `name` kan også sendes som ?name=… i URL-en (mellomrom som %20 eller +).
+// Navnet matches uten hensyn til store/små bokstaver, mellomrom, bindestrek
+// og understrek, så «God morgen», "god-morgen", "god_morgen" og "godmorgen"
+// treffer alle samme scene.
 
 const NO_STORE = { "Cache-Control": "no-store" };
+
+function normalizeName(name: string) {
+  return name.normalize("NFC").toLowerCase().replace(/[\s_-]+/g, "");
+}
 
 function error(message: string, status: number) {
   return NextResponse.json({ ok: false, error: message }, { status, headers: NO_STORE });
@@ -61,7 +67,8 @@ export async function POST(request: NextRequest) {
     return error("Kunne ikke hente scener fra SmartThings", 502);
   }
 
-  const scene = scenes.find((s) => s.name.toLowerCase() === name.toLowerCase());
+  const wanted = normalizeName(name);
+  const scene = scenes.find((s) => normalizeName(s.name) === wanted);
   if (!scene) {
     return error(
       `Fant ingen scene som heter «${name}». Tilgjengelige: ${scenes.map((s) => s.name).join(", ")}`,
