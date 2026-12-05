@@ -19,11 +19,18 @@ const DEFAULT_KELVIN = 4000;
 // typisk vil styre for seg, ikke få dratt med i et "dimme alle"-kall.
 const EXCLUDED_ROOM = "Bod";
 
+// Julestjerna er pynt som styres for seg selv, og skal ikke være med i
+// "Alle lys"-oversikten på forsiden.
+const isExcludedLight = (label: string) => label.toLowerCase().includes("julestjerne");
+
 export default function LightsQuickControl() {
 	const { data, error, setLight } = useLights();
 	const [open, setOpen] = useState(false);
 
-	const controllableRooms = data?.filter((r) => r.name !== EXCLUDED_ROOM) ?? [];
+	const controllableRooms =
+		data
+			?.filter((r) => r.name !== EXCLUDED_ROOM)
+			.map((r) => ({ ...r, lights: r.lights.filter((l) => !isExcludedLight(l.label)) })) ?? [];
 	const dimmableLights = controllableRooms
 		.flatMap((r) => r.lights)
 		.filter((l) => l.level !== null);
