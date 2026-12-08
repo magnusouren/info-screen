@@ -3,11 +3,15 @@
 import { useEffect, useState } from "react";
 import type { Scene, ScenesData } from "@/lib/types/scenes";
 import { fetchSmartThings, SmartThingsError, useCachedFetch } from "@/lib/useCachedFetch";
+import { refreshLights } from "@/lib/useLights";
 
 const FAILED_FLASH_MS = 2000;
 const SUCCESS_FLASH_MS = 1500;
 /** Minste tid spinneren vises, så raske svar ikke bare blinker forbi. */
 const MIN_FIRING_MS = 500;
+/** SmartThings svarer når scenen er startet, ikke når lampene har rapportert ny
+ *  tilstand. Hent lysene etter en kort stund, og én gang til for trege enheter. */
+const LIGHTS_REFRESH_AFTER_MS = [1500, 5000];
 
 export type SceneStatus = "idle" | "firing" | "success" | "failed";
 
@@ -50,6 +54,9 @@ export function useScenes() {
       await minDelay;
       if (!res.ok) throw new Error();
       setSucceededId(scene.id);
+      for (const ms of LIGHTS_REFRESH_AFTER_MS) {
+        setTimeout(refreshLights, ms);
+      }
     } catch {
       await minDelay;
       setFailedId(scene.id);

@@ -2,6 +2,7 @@ import type { LightsData } from "@/lib/types/lights";
 import {
   fetchSmartThings,
   mutate,
+  revalidate,
   SmartThingsError,
   useCachedFetch,
 } from "@/lib/useCachedFetch";
@@ -17,6 +18,11 @@ async function send(deviceId: string, patch: Patch) {
     body: JSON.stringify({ deviceId, ...patch }),
   });
   if (!res.ok) throw new Error();
+}
+
+/** Hent lysene på nytt nå, f.eks. etter at en scene har endret dem. */
+export function refreshLights() {
+  return revalidate(KEY, true);
 }
 
 /** Lys per rom fra SmartThings. Hovedskjermen og lys-modalen deler samme
