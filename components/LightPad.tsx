@@ -139,11 +139,15 @@ export default function LightPad({
 			}
 		>
 			<div
-				className="absolute w-5 h-5 rounded-full border-4 transition-colors"
+				className="absolute w-5 h-5 rounded-full border-4"
 				style={{
 					left: `${xPct}%`,
 					top: `${yPct}%`,
 					transform: "translate(-50%, -50%)",
+					// Glir til nye verdier fra scener/polling; følger fingeren direkte under dra.
+					transition: dragging
+						? "border-color 150ms, background-color 150ms"
+						: "left 500ms cubic-bezier(0.32, 0.72, 0, 1), top 500ms cubic-bezier(0.32, 0.72, 0, 1), border-color 500ms, background-color 500ms",
 					borderColor: ringColor,
 					backgroundColor: fillColor,
 				}}

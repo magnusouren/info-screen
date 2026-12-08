@@ -3,6 +3,9 @@
 import { useCallback, useRef, useState } from "react";
 import { startsInSystemGestureZone } from "@/lib/pointerGuard";
 
+const SETTLE_MS = 500;
+const SETTLE_EASE = "cubic-bezier(0.32, 0.72, 0, 1)";
+
 function clamp(v: number, min: number, max: number): number {
 	return Math.min(max, Math.max(min, v));
 }
@@ -40,6 +43,14 @@ export default function Slider({
 	const startRef = useRef(value);
 
 	const pct = ((value - min) / (max - min)) * 100;
+
+	// Under dra følger markøren fingeren direkte. Endres verdien utenfra
+	// (scene, polling, «dimme alle»), glir den over i stedet for å hoppe.
+	const valueTransition = (props: string) =>
+		props
+			.split(",")
+			.map((p) => `${p.trim()} ${dragging ? "0ms" : `${SETTLE_MS}ms`} ${SETTLE_EASE}`)
+			.join(", ");
 
 	const valueFromPointer = useCallback(
 		(clientX: number) => {
@@ -112,14 +123,19 @@ export default function Slider({
 			} ${className}`}
 		>
 			<div
-				className="absolute inset-y-0 left-0 transition-[width] duration-150 ease-out"
-				style={{ width: `${pct}%`, background: indicatorColor }}
+				className="absolute inset-y-0 left-0"
+				style={{
+					width: `${pct}%`,
+					backgroundColor: indicatorColor,
+					transition: valueTransition("width, background-color"),
+				}}
 			/>
 			<div
-				className="absolute top-1/2 w-1.5 h-6 rounded-full bg-white/90 shadow-[0_1px_3px_rgba(0,0,0,0.45)] transition-transform duration-150 ease-out"
+				className="absolute top-1/2 w-1.5 h-6 rounded-full bg-white/90 shadow-[0_1px_3px_rgba(0,0,0,0.45)]"
 				style={{
 					left: `${pct}%`,
 					transform: `translate(-50%, -50%) scaleY(${dragging ? 1.2 : 1})`,
+					transition: `${valueTransition("left")}, transform 150ms ease-out`,
 				}}
 			/>
 		</div>
