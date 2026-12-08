@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   XIcon as X,
   LightbulbIcon as Lightbulb,
@@ -88,10 +88,12 @@ function RoomHeader({
 }
 
 function RoomSection({
+  id,
   name,
   lights,
   onChange,
 }: {
+  id: string;
   name: string;
   lights: Light[];
   onChange: (id: string, patch: LightPatch) => void;
@@ -99,7 +101,7 @@ function RoomSection({
   const items = groupLights(lights);
 
   return (
-    <div>
+    <section data-room={id} aria-label={name}>
       {lights.length > 1 ? (
         <RoomHeader name={name} lights={lights} onChange={onChange} />
       ) : (
@@ -115,12 +117,107 @@ function RoomSection({
           ),
         )}
       </div>
+    </section>
+  );
+}
+
+/** Horizontal room picker: tap a room to jump to it; the active chip follows scroll. */
+function RoomNav({
+  rooms,
+  activeId,
+  onSelect,
+}: {
+  rooms: { id: string; name: string; lights: Light[] }[];
+  activeId: string | null;
+  onSelect: (id: string) => void;
+}) {
+  const barRef = useRef<HTMLDivElement>(null);
+
+  // Keep the active chip visible inside the bar without scrolling the modal itself.
+  const keepVisible = (el: HTMLButtonElement | null, active: boolean) => {
+    const bar = barRef.current;
+    if (!el || !bar || !active) return;
+    const left = el.offsetLeft;
+    const right = left + el.offsetWidth;
+    if (left < bar.scrollLeft + 16) bar.scrollTo({ left: left - 16, behavior: "smooth" });
+    else if (right > bar.scrollLeft + bar.clientWidth - 16)
+      bar.scrollTo({ left: right - bar.clientWidth + 16, behavior: "smooth" });
+  };
+
+  return (
+    <div
+      ref={barRef}
+      className="relative flex gap-2 overflow-x-auto px-5 py-3 border-b border-border shrink-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
+      {rooms.map((room) => {
+        const active = room.id === activeId;
+        const anyOn = room.lights.some((l) => l.switch === "on");
+        return (
+          <button
+            key={room.id}
+            ref={(el) => keepVisible(el, active)}
+            type="button"
+            onClick={() => onSelect(room.id)}
+            aria-current={active ? "true" : undefined}
+            className={`flex items-center gap-2 h-10 px-4 rounded-full border text-xs uppercase tracking-widest whitespace-nowrap shrink-0 transition-colors active:scale-95 ${
+              active
+                ? "bg-accent/20 border-accent text-accent"
+                : "bg-surface border-border text-text-3"
+            }`}
+          >
+            <span
+              aria-hidden
+              className={`w-1.5 h-1.5 rounded-full ${anyOn ? "bg-accent" : "bg-text-5/40"}`}
+            />
+            {room.name}
+          </button>
+        );
+      })}
     </div>
   );
 }
 
 export default function LightsModal({ onClose }: { onClose: () => void }) {
   const { data, error, connectUrl, setLight } = useLights();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [activeRoom, setActiveRoom] = useState<string | null>(null);
+  // While a tap-triggered smooth scroll runs, don't let the scroll handler flicker the chips.
+  const jumpingTo = useRef<{ id: string; timer: ReturnType<typeof setTimeout> } | null>(null);
+
+  const sections = () =>
+    Array.from(scrollRef.current?.querySelectorAll<HTMLElement>("[data-room]") ?? []);
+
+  const onScroll = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    if (jumpingTo.current) {
+      clearTimeout(jumpingTo.current.timer);
+      jumpingTo.current.timer = setTimeout(() => (jumpingTo.current = null), 150);
+      return;
+    }
+    const list = sections();
+    if (list.length === 0) return;
+    const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 4;
+    let current = list[0];
+    if (atBottom) current = list[list.length - 1];
+    else {
+      for (const s of list) {
+        if (s.offsetTop <= el.scrollTop + 24) current = s;
+      }
+    }
+    const id = current.dataset.room ?? null;
+    if (id !== activeRoom) setActiveRoom(id);
+  };
+
+  const jumpTo = (id: string) => {
+    const el = scrollRef.current;
+    const target = sections().find((s) => s.dataset.room === id);
+    if (!el || !target) return;
+    setActiveRoom(id);
+    if (jumpingTo.current) clearTimeout(jumpingTo.current.timer);
+    jumpingTo.current = { id, timer: setTimeout(() => (jumpingTo.current = null), 150) };
+    el.scrollTo({ top: target.offsetTop - 16, behavior: "smooth" });
+  };
 
   const allOff = () => {
     if (!data) return;
@@ -161,7 +258,11 @@ export default function LightsModal({ onClose }: { onClose: () => void }) {
             </div>
           </div>
 
-          <div className="overflow-y-auto flex-1 px-5 py-4">
+          {data && data.length > 1 && (
+            <RoomNav rooms={data} activeId={activeRoom ?? data[0].id} onSelect={jumpTo} />
+          )}
+
+          <div ref={scrollRef} onScroll={onScroll} className="relative overflow-y-auto flex-1 px-5 py-4">
             {!data ? (
               !error ? (
                 <div className="space-y-7">
@@ -192,6 +293,7 @@ export default function LightsModal({ onClose }: { onClose: () => void }) {
                 {data.map((room) => (
                   <RoomSection
                     key={room.id}
+                    id={room.id}
                     name={room.name}
                     lights={room.lights}
                     onChange={setLight}
