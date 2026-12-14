@@ -64,7 +64,7 @@ export async function GET(request: NextRequest) {
 
   const hit = cache.get(key);
   if (hit && Date.now() - hit.fetchedAt < hit.ttl) {
-    return NextResponse.json(hit.data, { headers: { "Cache-Control": "private, max-age=300" } });
+    return NextResponse.json(hit.data, { headers: { "Cache-Control": "private, no-cache" } });
   }
 
   try {
@@ -131,7 +131,7 @@ export async function GET(request: NextRequest) {
 
     if (cache.size >= MAX_ENTRIES) cache.delete(cache.keys().next().value!);
     cache.set(key, { data, fetchedAt: Date.now(), ttl: ongoing ? CURRENT_TTL : PAST_TTL });
-    return NextResponse.json(data, { headers: { "Cache-Control": "private, max-age=300" } });
+    return NextResponse.json(data, { headers: { "Cache-Control": "private, no-cache" } });
   } catch {
     if (hit) return NextResponse.json(hit.data, { headers: { "Cache-Control": "no-store" } });
     return NextResponse.json(
