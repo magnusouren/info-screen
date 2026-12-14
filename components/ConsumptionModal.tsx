@@ -12,6 +12,7 @@ import type {
   ConsumptionHistory,
   ConsumptionPeriod,
 } from "@/lib/types/consumption";
+import { config } from "@/lib/config";
 import Modal from "./Modal";
 import Skeleton from "./Skeleton";
 
@@ -27,6 +28,11 @@ const MEMO_TTL = 5 * 60 * 1000;
 
 const kWh = (v: number, digits = 1) =>
   v.toLocaleString("no-NO", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
+const kr = (v: number) => {
+  const digits = v < 10 ? 2 : 0;
+  return v.toLocaleString("no-NO", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+};
 
 const utc = (date: string) => new Date(`${date}T12:00:00Z`);
 
@@ -190,6 +196,9 @@ function BarChart({
               </span>
               <span className="text-text-3 text-[10px]">kWh</span>
             </div>
+            {tip.bar.NOK != null && (
+              <div className="text-text-3 text-xs tabular-nums">{kr(tip.bar.NOK)} kr</div>
+            )}
           </div>
         </div>
       )}
@@ -324,6 +333,9 @@ export default function ConsumptionModal({ onClose }: { onClose: () => void }) {
                       </span>
                       <span className="text-text-3 text-xs">kWh</span>
                     </div>
+                    {data.totalNOK != null && (
+                      <div className="text-text-2 text-sm tabular-nums">≈ {kr(data.totalNOK)} kr</div>
+                    )}
                     {data.period !== "day" && withData > 0 && (
                       <div className="text-text-4 text-xs tabular-nums">
                         Snitt {kWh(data.totalKWh / withData)} kWh/dag
@@ -341,6 +353,11 @@ export default function ConsumptionModal({ onClose }: { onClose: () => void }) {
                     highlight={highlight}
                   />
                 )}
+                <div className="text-text-5 text-[11px] mt-3">
+                  Kroner = Norgespris
+                  {config.electricity.cost.markupOre > 0 ? " + påslag" : ""}
+                  {config.electricity.cost.vat > 0 ? " inkl. mva" : ""}, uten nettleie.
+                </div>
               </div>
             )}
           </div>

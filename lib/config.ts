@@ -27,6 +27,24 @@ export const config = {
     //                  NO4 (Tromsø), NO5 (Bergen)
     electricity: {
         priceArea: 'NO1',
+
+        // Hva strømmen faktisk koster oss, brukt til å regne forbruket fra Elvia
+        // om til kroner. Vi har Norgespris, så kWh-prisen er fast; forskjellen
+        // mot spotpris gjøres opp på nettleiefakturaen. Nettleie er ikke med.
+        cost: {
+            // Norgespris i øre/kWh eks. mva, med dato prisen gjelder fra.
+            // 2027: 45 øre er regjeringens forslag i statsbudsjettet — sjekk
+            // vedtatt pris. Norgespris gjelder bare til 5 000 kWh/mnd.
+            norgespris: [
+                { from: '2025-10-01', ore: 40 },
+                { from: '2027-01-01', ore: 45 },
+            ],
+            // Påslag fra strømleverandøren i øre/kWh eks. mva (står det inkl.
+            // mva hos leverandøren, del på 1,25).
+            markupOre: 0 as number,
+            // Merverdiavgift (0 i Nordland, Troms og Finnmark).
+            vat: 0.25 as number,
+        },
     },
 
     // Kalender (iCal-feed). Legg til så mange kilder du vil.

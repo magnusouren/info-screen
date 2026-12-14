@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { elviaMeterValueToken } from "@/lib/env";
 import { addDays, addMonths, fetchConsumption, osloDate, osloHour } from "@/lib/elvia";
+import { pricePerKWh } from "@/lib/electricityCost";
 import type {
   ConsumptionBar,
   ConsumptionHistory,
@@ -77,12 +78,14 @@ export async function GET(request: NextRequest) {
         label: String(h).padStart(2, "0"),
         title: `Kl. ${String(h).padStart(2, "0")}–${String((h + 1) % 24).padStart(2, "0")}`,
         kWh: null,
+        NOK: null,
       }));
       for (const p of points) {
         const start = new Date(p.start);
         if (osloDate(start) !== from) continue;
         const bar = bars[osloHour(start)];
         bar.kWh = (bar.kWh ?? 0) + p.kWh;
+        bar.NOK = (bar.NOK ?? 0) + p.kWh * pricePerKWh(from);
       }
     } else {
       const index = new Map<string, ConsumptionBar>();
@@ -94,13 +97,16 @@ export async function GET(request: NextRequest) {
                 .toLocaleDateString("no-NO", { weekday: "short", timeZone: "UTC" })
                 .replace(".", "")
             : String(Number(d.slice(8)));
-        const bar = { label, title: dayTitle(d), kWh: null };
+        const bar: ConsumptionBar = { label, title: dayTitle(d), kWh: null, NOK: null };
         index.set(d, bar);
         bars.push(bar);
       }
       for (const p of points) {
-        const bar = index.get(osloDate(new Date(p.start)));
-        if (bar) bar.kWh = (bar.kWh ?? 0) + p.kWh;
+        const day = osloDate(new Date(p.start));
+        const bar = index.get(day);
+        if (!bar) continue;
+        bar.kWh = (bar.kWh ?? 0) + p.kWh;
+        bar.NOK = (bar.NOK ?? 0) + p.kWh * pricePerKWh(day);
       }
     }
 
@@ -110,6 +116,7 @@ export async function GET(request: NextRequest) {
       from,
       to,
       totalKWh: bars.reduce((sum, b) => sum + (b.kWh ?? 0), 0),
+      totalNOK: bars.reduce((sum, b) => sum + (b.NOK ?? 0), 0),
       bars,
     };
 
