@@ -10,6 +10,7 @@ import type { PricesData, HourlyPrice } from "@/lib/types/prices";
 import type { ConsumptionData } from "@/lib/types/consumption";
 import { config } from "@/lib/config";
 import PriceChartModal from "./PriceChartModal";
+import ConsumptionModal from "./ConsumptionModal";
 import Skeleton from "./Skeleton";
 
 const oslo = (iso: string) =>
@@ -95,9 +96,14 @@ function Row({ label, value }: { label: string; value: number }) {
 const kWh = (v: number) =>
   v.toLocaleString("no-NO", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-function Consumption({ data }: { data: ConsumptionData }) {
+function Consumption({ data, onOpen }: { data: ConsumptionData; onOpen: () => void }) {
   return (
-    <div className="mt-3 pt-2 border-t border-border">
+    <button
+      type="button"
+      onClick={onOpen}
+      className="block text-left w-full rounded-lg -mx-2 px-2 pb-1 mt-2 pt-2 cursor-pointer hover:bg-surface/40 transition-colors border-t border-border"
+      aria-label="Vis strømforbruk"
+    >
       <div className="flex items-baseline text-[11px] text-text-4 uppercase tracking-widest mb-1">
         Forbruk
         {data.lastEnd && (
@@ -109,15 +115,24 @@ function Consumption({ data }: { data: ConsumptionData }) {
       <ul className="space-y-1">
         <KWhRow label="I dag" value={data.todayKWh} />
         <KWhRow label="I går" value={data.yesterdayKWh} />
+        {data.monthKWh != null && (
+          <KWhRow
+            label={new Date().toLocaleDateString("no-NO", {
+              month: "long",
+              timeZone: "Europe/Oslo",
+            })}
+            value={data.monthKWh}
+          />
+        )}
       </ul>
-    </div>
+    </button>
   );
 }
 
 function KWhRow({ label, value }: { label: string; value: number }) {
   return (
     <li className="flex items-baseline gap-2 text-sm font-light">
-      <span className="text-text-3 w-14">{label}</span>
+      <span className="text-text-3 w-14 first-letter:uppercase">{label}</span>
       <span className="text-text-2 tabular-nums ml-auto">{kWh(value)}</span>
       <span className="text-text-4 text-xs">kWh</span>
     </li>
@@ -137,6 +152,7 @@ export default function ElectricityPrice() {
     { interval: 15 * 60 * 1000, maxStale: 6 * 60 * 60 * 1000 },
   );
   const [open, setOpen] = useState(false);
+  const [consumptionOpen, setConsumptionOpen] = useState(false);
 
   const currentPrice = data?.today
     ? toOre(data.today[new Date().getHours()]?.NOK_per_kWh ?? 0)
@@ -191,9 +207,10 @@ export default function ElectricityPrice() {
             )}
           </>
         )}
-
-        {consumption && <Consumption data={consumption} />}
       </button>
+      {consumption && (
+        <Consumption data={consumption} onOpen={() => setConsumptionOpen(true)} />
+      )}
       {open && data && (
         <PriceChartModal
           data={data}
@@ -201,6 +218,7 @@ export default function ElectricityPrice() {
           onClose={() => setOpen(false)}
         />
       )}
+      {consumptionOpen && <ConsumptionModal onClose={() => setConsumptionOpen(false)} />}
     </>
   );
 }

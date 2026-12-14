@@ -58,8 +58,10 @@ med feilmelding (f.eks. ukjent scenenavn, med liste over gyldige navn).
 
 ## Strømforbruk (Elvia)
 
-Strøm-kortet viser faktisk forbruk i dag og i går fra Elvias MeterValue API
+Strøm-kortet viser faktisk forbruk i dag, i går og hittil denne måneden fra Elvias MeterValue API
 (samme data som Elvia Min side, oppdatert omtrent hver time, så ikke sanntid).
+Trykk på forbruket for å se dag, uke eller måned som stolpediagram, og bla bakover
+i tid med pilene.
 
 1. Logg inn på Elvia Min side → velg hovedkontoen → fanen **Tilganger** →
    **Opprett token for målerverdier i API**. Velg måleren og kopier tokenet
