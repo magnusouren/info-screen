@@ -109,6 +109,15 @@ function Consumption({ data }: { data: ConsumptionData }) {
       <ul className="space-y-1">
         <KWhRow label="I dag" value={data.todayKWh} />
         <KWhRow label="I går" value={data.yesterdayKWh} />
+        {data.monthKWh != null && (
+          <KWhRow
+            label={new Date().toLocaleDateString("no-NO", {
+              month: "long",
+              timeZone: "Europe/Oslo",
+            })}
+            value={data.monthKWh}
+          />
+        )}
       </ul>
     </div>
   );
@@ -117,7 +126,7 @@ function Consumption({ data }: { data: ConsumptionData }) {
 function KWhRow({ label, value }: { label: string; value: number }) {
   return (
     <li className="flex items-baseline gap-2 text-sm font-light">
-      <span className="text-text-3 w-14">{label}</span>
+      <span className="text-text-3 w-14 first-letter:uppercase">{label}</span>
       <span className="text-text-2 tabular-nums ml-auto">{kWh(value)}</span>
       <span className="text-text-4 text-xs">kWh</span>
     </li>

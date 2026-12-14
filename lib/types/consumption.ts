@@ -6,10 +6,12 @@ export interface ConsumptionPoint {
 }
 
 export interface ConsumptionData {
-  /** Målerverdier fra midnatt i går (norsk tid) og frem til siste time Elvia har. */
+  /** Målerverdier per time fra midnatt i går (norsk tid) og frem til siste time Elvia har. */
   points: ConsumptionPoint[];
   todayKWh: number;
   yesterdayKWh: number;
+  /** Sum fra den 1. i inneværende måned (norsk tid) til siste måleverdi. */
+  monthKWh: number;
   /** Slutten av siste måleverdi, eller null hvis det ikke finnes data ennå. */
   lastEnd: string | null;
 }

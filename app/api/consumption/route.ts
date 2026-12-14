@@ -65,7 +65,10 @@ export async function GET() {
     const yesterday = osloDate(new Date(now.getTime() - 24 * 3600 * 1000));
 
     const url = new URL(API_URL);
-    url.searchParams.set("startTime", osloMidnight(yesterday));
+    // Fra den 1. i måneden, men minst fra i går (så «i går» virker også den 1.).
+    const monthStart = `${today.slice(0, 7)}-01`;
+    const from = monthStart < yesterday ? monthStart : yesterday;
+    url.searchParams.set("startTime", osloMidnight(from));
     // endTime utelates: Elvia bruker da siste hele time.
 
     const res = await fetchWithTimeout(url.toString(), {
@@ -86,23 +89,29 @@ export async function GET() {
         else byStart.set(key, { start: ts.startTime, end: ts.endTime, kWh: ts.value });
       }
     }
-    const points = [...byStart.values()].sort(
+    const all = [...byStart.values()].sort(
       (a, b) => new Date(a.start).getTime() - new Date(b.start).getTime()
     );
 
     let todayKWh = 0;
     let yesterdayKWh = 0;
-    for (const p of points) {
+    let monthKWh = 0;
+    const points: ConsumptionPoint[] = [];
+    for (const p of all) {
       const day = osloDate(new Date(p.start));
+      if (day >= monthStart) monthKWh += p.kWh;
       if (day === today) todayKWh += p.kWh;
       else if (day === yesterday) yesterdayKWh += p.kWh;
+      // Bare i går og i dag sendes til klienten; måneden blir bare en sum.
+      if (day >= yesterday) points.push(p);
     }
 
     const data: ConsumptionData = {
       points,
       todayKWh,
       yesterdayKWh,
-      lastEnd: points.at(-1)?.end ?? null,
+      monthKWh,
+      lastEnd: all.at(-1)?.end ?? null,
     };
     cache = { data, fetchedAt: Date.now() };
     return NextResponse.json(data, { headers: PRIVATE_HEADERS });
