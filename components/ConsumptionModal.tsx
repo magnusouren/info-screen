@@ -12,7 +12,6 @@ import type {
   ConsumptionHistory,
   ConsumptionPeriod,
 } from "@/lib/types/consumption";
-import { config } from "@/lib/config";
 import Modal from "./Modal";
 import Skeleton from "./Skeleton";
 
@@ -353,12 +352,14 @@ export default function ConsumptionModal({ onClose }: { onClose: () => void }) {
                     highlight={highlight}
                   />
                 )}
-                <div className="text-text-5 text-[11px] mt-3">
-                  Kroner = Norgespris
-                  {config.electricity.cost.markupOreInclVat > 0 ? " + påslag" : ""}
-                  {data.feeNOK > 0 ? ` + fastbeløp ${kr(data.feeNOK)} kr` : ""} inkl. mva, uten
-                  nettleie.
-                </div>
+                {data.powerNOK != null && (
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-text-4 text-xs tabular-nums mt-3">
+                    <span>Strøm {kr(data.powerNOK)} kr</span>
+                    <span>Nettleie og avgifter {kr(data.gridNOK)} kr</span>
+                    {data.fixedNOK > 0 && <span>Faste beløp {kr(data.fixedNOK)} kr</span>}
+                    <span className="text-text-5">Inkl. mva, med Norgespris</span>
+                  </div>
+                )}
               </div>
             )}
           </div>

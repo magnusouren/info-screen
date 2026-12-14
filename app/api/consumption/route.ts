@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { elviaMeterValueToken } from "@/lib/env";
 import { fetchConsumption, osloDate } from "@/lib/elvia";
-import { monthlyFee, pricePerKWh } from "@/lib/electricityCost";
+import { costOf, monthlyFixed } from "@/lib/electricityCost";
 import type { ConsumptionData, ConsumptionPoint } from "@/lib/types/consumption";
 
 let cache: { data: ConsumptionData; fetchedAt: number } | null = null;
@@ -40,7 +40,8 @@ export async function GET() {
     const points: ConsumptionPoint[] = [];
     for (const p of all) {
       const day = osloDate(new Date(p.start));
-      const nok = p.kWh * pricePerKWh(day);
+      const { power, grid } = costOf(p);
+      const nok = power + grid;
       if (day >= monthStart) {
         monthKWh += p.kWh;
         monthNOK += nok;
@@ -63,7 +64,7 @@ export async function GET() {
       monthKWh,
       todayNOK,
       yesterdayNOK,
-      monthNOK: monthNOK + monthlyFee(),
+      monthNOK: monthNOK + monthlyFixed(),
       lastEnd: all.at(-1)?.end ?? null,
     };
     cache = { data, fetchedAt: Date.now() };

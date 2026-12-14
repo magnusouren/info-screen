@@ -30,7 +30,8 @@ export const config = {
 
         // Hva strømmen faktisk koster oss, brukt til å regne forbruket fra Elvia
         // om til kroner. Vi har Norgespris, så kWh-prisen er fast; forskjellen
-        // mot spotpris gjøres opp på nettleiefakturaen. Nettleie er ikke med.
+        // mot spotpris gjøres opp på nettleiefakturaen. Tallene er hentet fra
+        // fakturaen (Fjordkraft, november 2026) og gir samme sum som den.
         cost: {
             // Norgespris i øre/kWh eks. mva, med dato prisen gjelder fra.
             // 2027: 45 øre er regjeringens forslag i statsbudsjettet — sjekk
@@ -46,6 +47,19 @@ export const config = {
             monthlyFeeKr: 69 as number,
             // Merverdiavgift på Norgespris (0 i Nordland, Troms og Finnmark).
             vat: 0.25 as number,
+
+            // Nettleie fra Elvia, inkl. mva. Endres som regel 1. januar.
+            grid: {
+                // Energiledd i øre/kWh: dag = hverdager (man–fre) 06–22,
+                // ellers natt/helg. Helligdager regnes som hverdager her.
+                energyDayOre: 36.24 as number,
+                energyNightOre: 21.24 as number,
+                dayHours: { from: 6, to: 22 },
+                // Elavgift (8,91) + Energifondet (1,25), øre/kWh.
+                taxesOre: 10.16 as number,
+                // Fastledd (kapasitetstrinn 0–2 kW), kr/mnd.
+                fixedKr: 150 as number,
+            },
         },
     },
 

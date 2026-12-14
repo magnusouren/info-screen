@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { elviaMeterValueToken } from "@/lib/env";
 import { addDays, addMonths, fetchConsumption, osloDate, osloHour } from "@/lib/elvia";
-import { monthlyFee, pricePerKWh } from "@/lib/electricityCost";
+import { costOf, monthlyFixed } from "@/lib/electricityCost";
 import type {
   ConsumptionBar,
   ConsumptionHistory,
@@ -72,6 +72,16 @@ export async function GET(request: NextRequest) {
     const ongoing = to > today;
     const points = await fetchConsumption(from, ongoing ? undefined : to);
 
+    let powerNOK = 0;
+    let gridNOK = 0;
+    const add = (bar: ConsumptionBar, p: (typeof points)[number]) => {
+      const c = costOf(p);
+      bar.kWh = (bar.kWh ?? 0) + p.kWh;
+      bar.NOK = (bar.NOK ?? 0) + c.power + c.grid;
+      powerNOK += c.power;
+      gridNOK += c.grid;
+    };
+
     let bars: ConsumptionBar[];
     if (period === "day") {
       bars = Array.from({ length: 24 }, (_, h) => ({
@@ -83,9 +93,7 @@ export async function GET(request: NextRequest) {
       for (const p of points) {
         const start = new Date(p.start);
         if (osloDate(start) !== from) continue;
-        const bar = bars[osloHour(start)];
-        bar.kWh = (bar.kWh ?? 0) + p.kWh;
-        bar.NOK = (bar.NOK ?? 0) + p.kWh * pricePerKWh(from);
+        add(bars[osloHour(start)], p);
       }
     } else {
       const index = new Map<string, ConsumptionBar>();
@@ -102,23 +110,22 @@ export async function GET(request: NextRequest) {
         bars.push(bar);
       }
       for (const p of points) {
-        const day = osloDate(new Date(p.start));
-        const bar = index.get(day);
-        if (!bar) continue;
-        bar.kWh = (bar.kWh ?? 0) + p.kWh;
-        bar.NOK = (bar.NOK ?? 0) + p.kWh * pricePerKWh(day);
+        const bar = index.get(osloDate(new Date(p.start)));
+        if (bar) add(bar, p);
       }
     }
 
-    const feeNOK = period === "month" ? monthlyFee() : 0;
+    const fixedNOK = period === "month" ? monthlyFixed() : 0;
     const data: ConsumptionHistory = {
       period,
       offset,
       from,
       to,
       totalKWh: bars.reduce((sum, b) => sum + (b.kWh ?? 0), 0),
-      totalNOK: bars.reduce((sum, b) => sum + (b.NOK ?? 0), 0) + feeNOK,
-      feeNOK,
+      totalNOK: powerNOK + gridNOK + fixedNOK,
+      powerNOK,
+      gridNOK,
+      fixedNOK,
       bars,
     };
 
