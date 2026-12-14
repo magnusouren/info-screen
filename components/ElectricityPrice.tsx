@@ -96,6 +96,12 @@ function Row({ label, value }: { label: string; value: number }) {
 const kWh = (v: number) =>
   v.toLocaleString("no-NO", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
+/** Kroner: øre-presisjon for små beløp, hele kroner ellers. */
+const kr = (v: number) => {
+  const digits = v < 10 ? 2 : 0;
+  return v.toLocaleString("no-NO", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+};
+
 function Consumption({ data, onOpen }: { data: ConsumptionData; onOpen: () => void }) {
   return (
     <button
@@ -113,8 +119,8 @@ function Consumption({ data, onOpen }: { data: ConsumptionData; onOpen: () => vo
         )}
       </div>
       <ul className="space-y-1">
-        <KWhRow label="I dag" value={data.todayKWh} />
-        <KWhRow label="I går" value={data.yesterdayKWh} />
+        <KWhRow label="I dag" value={data.todayKWh} nok={data.todayNOK} />
+        <KWhRow label="I går" value={data.yesterdayKWh} nok={data.yesterdayNOK} />
         {data.monthKWh != null && (
           <KWhRow
             label={new Date().toLocaleDateString("no-NO", {
@@ -122,6 +128,7 @@ function Consumption({ data, onOpen }: { data: ConsumptionData; onOpen: () => vo
               timeZone: "Europe/Oslo",
             })}
             value={data.monthKWh}
+            nok={data.monthNOK}
           />
         )}
       </ul>
@@ -129,12 +136,18 @@ function Consumption({ data, onOpen }: { data: ConsumptionData; onOpen: () => vo
   );
 }
 
-function KWhRow({ label, value }: { label: string; value: number }) {
+function KWhRow({ label, value, nok }: { label: string; value: number; nok?: number }) {
   return (
     <li className="flex items-baseline gap-2 text-sm font-light">
       <span className="text-text-3 w-14 first-letter:uppercase">{label}</span>
       <span className="text-text-2 tabular-nums ml-auto">{kWh(value)}</span>
       <span className="text-text-4 text-xs">kWh</span>
+      {nok != null && (
+        <>
+          <span className="text-text-2 tabular-nums w-12 text-right">{kr(nok)}</span>
+          <span className="text-text-4 text-xs">kr</span>
+        </>
+      )}
     </li>
   );
 }

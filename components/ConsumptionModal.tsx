@@ -28,6 +28,11 @@ const MEMO_TTL = 5 * 60 * 1000;
 const kWh = (v: number, digits = 1) =>
   v.toLocaleString("no-NO", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
+const kr = (v: number) => {
+  const digits = v < 10 ? 2 : 0;
+  return v.toLocaleString("no-NO", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+};
+
 const utc = (date: string) => new Date(`${date}T12:00:00Z`);
 
 function isoWeek(date: string) {
@@ -190,6 +195,9 @@ function BarChart({
               </span>
               <span className="text-text-3 text-[10px]">kWh</span>
             </div>
+            {tip.bar.NOK != null && (
+              <div className="text-text-3 text-xs tabular-nums">{kr(tip.bar.NOK)} kr</div>
+            )}
           </div>
         </div>
       )}
@@ -324,6 +332,9 @@ export default function ConsumptionModal({ onClose }: { onClose: () => void }) {
                       </span>
                       <span className="text-text-3 text-xs">kWh</span>
                     </div>
+                    {data.totalNOK != null && (
+                      <div className="text-text-2 text-sm tabular-nums">≈ {kr(data.totalNOK)} kr</div>
+                    )}
                     {data.period !== "day" && withData > 0 && (
                       <div className="text-text-4 text-xs tabular-nums">
                         Snitt {kWh(data.totalKWh / withData)} kWh/dag
@@ -340,6 +351,14 @@ export default function ConsumptionModal({ onClose }: { onClose: () => void }) {
                     period={data.period}
                     highlight={highlight}
                   />
+                )}
+                {data.powerNOK != null && (
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-text-4 text-xs tabular-nums mt-3">
+                    <span>Strøm {kr(data.powerNOK)} kr</span>
+                    <span>Nettleie og avgifter {kr(data.gridNOK)} kr</span>
+                    {data.fixedNOK > 0 && <span>Faste beløp {kr(data.fixedNOK)} kr</span>}
+                    <span className="text-text-5">Inkl. mva, med Norgespris</span>
+                  </div>
                 )}
               </div>
             )}

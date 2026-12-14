@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { elviaMeterValueToken } from "@/lib/env";
 import { addDays, addMonths, fetchConsumption, osloDate, osloHour } from "@/lib/elvia";
+import { costOf, monthlyFixed } from "@/lib/electricityCost";
 import type {
   ConsumptionBar,
   ConsumptionHistory,
@@ -71,18 +72,28 @@ export async function GET(request: NextRequest) {
     const ongoing = to > today;
     const points = await fetchConsumption(from, ongoing ? undefined : to);
 
+    let powerNOK = 0;
+    let gridNOK = 0;
+    const add = (bar: ConsumptionBar, p: (typeof points)[number]) => {
+      const c = costOf(p);
+      bar.kWh = (bar.kWh ?? 0) + p.kWh;
+      bar.NOK = (bar.NOK ?? 0) + c.power + c.grid;
+      powerNOK += c.power;
+      gridNOK += c.grid;
+    };
+
     let bars: ConsumptionBar[];
     if (period === "day") {
       bars = Array.from({ length: 24 }, (_, h) => ({
         label: String(h).padStart(2, "0"),
         title: `Kl. ${String(h).padStart(2, "0")}–${String((h + 1) % 24).padStart(2, "0")}`,
         kWh: null,
+        NOK: null,
       }));
       for (const p of points) {
         const start = new Date(p.start);
         if (osloDate(start) !== from) continue;
-        const bar = bars[osloHour(start)];
-        bar.kWh = (bar.kWh ?? 0) + p.kWh;
+        add(bars[osloHour(start)], p);
       }
     } else {
       const index = new Map<string, ConsumptionBar>();
@@ -94,22 +105,27 @@ export async function GET(request: NextRequest) {
                 .toLocaleDateString("no-NO", { weekday: "short", timeZone: "UTC" })
                 .replace(".", "")
             : String(Number(d.slice(8)));
-        const bar = { label, title: dayTitle(d), kWh: null };
+        const bar: ConsumptionBar = { label, title: dayTitle(d), kWh: null, NOK: null };
         index.set(d, bar);
         bars.push(bar);
       }
       for (const p of points) {
         const bar = index.get(osloDate(new Date(p.start)));
-        if (bar) bar.kWh = (bar.kWh ?? 0) + p.kWh;
+        if (bar) add(bar, p);
       }
     }
 
+    const fixedNOK = period === "month" ? monthlyFixed() : 0;
     const data: ConsumptionHistory = {
       period,
       offset,
       from,
       to,
       totalKWh: bars.reduce((sum, b) => sum + (b.kWh ?? 0), 0),
+      totalNOK: powerNOK + gridNOK + fixedNOK,
+      powerNOK,
+      gridNOK,
+      fixedNOK,
       bars,
     };
 
