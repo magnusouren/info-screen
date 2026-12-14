@@ -160,7 +160,8 @@ export default function ElectricityPrice() {
   );
   // Faktisk forbruk fra Elvia. Feiler stille (f.eks. når tokenet ikke er satt).
   const { data: consumption } = useCachedFetch<ConsumptionData>(
-    "consumption",
+    // v2: svaret har fått kroner (todayNOK osv.); eldre lagrede svar uten dem forkastes.
+    "consumption:v2",
     () => fetchJson<ConsumptionData>("/api/consumption"),
     { interval: 15 * 60 * 1000, maxStale: 6 * 60 * 60 * 1000 },
   );
