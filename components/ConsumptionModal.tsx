@@ -355,9 +355,10 @@ export default function ConsumptionModal({ onClose }: { onClose: () => void }) {
                 {data.powerNOK != null && (
                   <div className="flex flex-wrap gap-x-4 gap-y-1 text-text-4 text-xs tabular-nums mt-3">
                     <span>Strøm {kr(data.powerNOK)} kr</span>
-                    <span>Nettleie og avgifter {kr(data.gridNOK)} kr</span>
-                    {data.fixedNOK > 0 && <span>Faste beløp {kr(data.fixedNOK)} kr</span>}
-                    <span className="text-text-5">Inkl. mva, med Norgespris</span>
+                    <span>Nettleie {kr(data.gridNOK)} kr</span>
+                    <span className="text-text-5">
+                      Inkl. mva, Norgespris og faste beløp fordelt per dag
+                    </span>
                   </div>
                 )}
               </div>

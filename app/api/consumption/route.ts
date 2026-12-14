@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { elviaMeterValueToken } from "@/lib/env";
 import { fetchConsumption, osloDate } from "@/lib/elvia";
-import { costOf, monthlyFixed } from "@/lib/electricityCost";
+import { costOf, dailyFixed } from "@/lib/electricityCost";
 import type { ConsumptionData, ConsumptionPoint } from "@/lib/types/consumption";
 
 let cache: { data: ConsumptionData; fetchedAt: number } | null = null;
@@ -40,8 +40,10 @@ export async function GET() {
     let yesterdayNOK = 0;
     let monthNOK = 0;
     const points: ConsumptionPoint[] = [];
+    const days = new Set<string>();
     for (const p of all) {
       const day = osloDate(new Date(p.start));
+      days.add(day);
       const { power, grid } = costOf(p);
       const nok = power + grid;
       if (day >= monthStart) {
@@ -59,6 +61,15 @@ export async function GET() {
       if (day >= yesterday) points.push(p);
     }
 
+    // Faste beløp fordeles per dag med måleverdier (som i Fjordkraft-appen).
+    for (const day of days) {
+      const { power, grid } = dailyFixed(day);
+      const fixed = power + grid;
+      if (day >= monthStart) monthNOK += fixed;
+      if (day === today) todayNOK += fixed;
+      else if (day === yesterday) yesterdayNOK += fixed;
+    }
+
     const data: ConsumptionData = {
       points,
       todayKWh,
@@ -66,7 +77,7 @@ export async function GET() {
       monthKWh,
       todayNOK,
       yesterdayNOK,
-      monthNOK: monthNOK + monthlyFixed(),
+      monthNOK,
       lastEnd: all.at(-1)?.end ?? null,
     };
     cache = { data, fetchedAt: Date.now() };

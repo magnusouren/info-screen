@@ -14,7 +14,7 @@ export interface ConsumptionData {
   monthKWh: number;
   /**
    * Kostnad i kroner inkl. mva: strøm (Norgespris + påslag) + nettleie
-   * (energiledd + avgifter). monthNOK inkluderer også de faste månedsbeløpene.
+   * (energiledd + avgifter) + faste månedsbeløp fordelt per dag med måleverdier.
    */
   todayNOK: number;
   yesterdayNOK: number;
@@ -32,7 +32,10 @@ export interface ConsumptionBar {
   title: string;
   /** null = ingen måleverdi ennå (fremtid eller ikke levert av Elvia). */
   kWh: number | null;
-  /** Variabel kostnad (strøm + nettleie) i kroner inkl. mva, null når kWh er null. */
+  /**
+   * Kostnad i kroner inkl. mva, null når kWh er null. Timestolper (dag) har bare
+   * strøm + nettleie; dagstolper (uke/måned) har også dagens andel av faste beløp.
+   */
   NOK: number | null;
 }
 
@@ -44,13 +47,14 @@ export interface ConsumptionHistory {
   from: string;
   to: string;
   totalKWh: number;
-  /** powerNOK + gridNOK + fixedNOK. */
+  /** powerNOK + gridNOK. */
   totalNOK: number;
-  /** Strøm: Norgespris + påslag. */
+  /**
+   * Strøm: Norgespris + påslag + fastbeløpet fordelt per dag med måleverdier
+   * (Fjordkraft: «Strømkostnad» + «Norgespris»).
+   */
   powerNOK: number;
-  /** Nettleie: energiledd + elavgift + Energifondet. */
+  /** Nettleie: energiledd + elavgift + Energifondet + fastleddet fordelt per dag. */
   gridNOK: number;
-  /** Faste månedsbeløp (fastbeløp + fastledd); bare for måneder, ellers 0. */
-  fixedNOK: number;
   bars: ConsumptionBar[];
 }
