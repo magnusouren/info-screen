@@ -63,7 +63,8 @@ export async function GET() {
 
     // Faste beløp fordeles per dag med måleverdier (som i Fjordkraft-appen).
     for (const day of days) {
-      const fixed = dailyFixed(day);
+      const { power, grid } = dailyFixed(day);
+      const fixed = power + grid;
       if (day >= monthStart) monthNOK += fixed;
       if (day === today) todayNOK += fixed;
       else if (day === yesterday) yesterdayNOK += fixed;

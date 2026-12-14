@@ -47,13 +47,14 @@ export interface ConsumptionHistory {
   from: string;
   to: string;
   totalKWh: number;
-  /** powerNOK + gridNOK + fixedNOK. */
+  /** powerNOK + gridNOK. */
   totalNOK: number;
-  /** Strøm: Norgespris + påslag. */
+  /**
+   * Strøm: Norgespris + påslag + fastbeløpet fordelt per dag med måleverdier
+   * (Fjordkraft: «Strømkostnad» + «Norgespris»).
+   */
   powerNOK: number;
-  /** Nettleie: energiledd + elavgift + Energifondet. */
+  /** Nettleie: energiledd + elavgift + Energifondet + fastleddet fordelt per dag. */
   gridNOK: number;
-  /** Faste månedsbeløp (fastbeløp + fastledd) fordelt på dagene med måleverdier. */
-  fixedNOK: number;
   bars: ConsumptionBar[];
 }
