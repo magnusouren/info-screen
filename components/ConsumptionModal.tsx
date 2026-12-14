@@ -355,8 +355,9 @@ export default function ConsumptionModal({ onClose }: { onClose: () => void }) {
                 )}
                 <div className="text-text-5 text-[11px] mt-3">
                   Kroner = Norgespris
-                  {config.electricity.cost.markupOre > 0 ? " + påslag" : ""}
-                  {config.electricity.cost.vat > 0 ? " inkl. mva" : ""}, uten nettleie.
+                  {config.electricity.cost.markupOreInclVat > 0 ? " + påslag" : ""}
+                  {data.feeNOK > 0 ? ` + fastbeløp ${kr(data.feeNOK)} kr` : ""} inkl. mva, uten
+                  nettleie.
                 </div>
               </div>
             )}

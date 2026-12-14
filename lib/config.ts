@@ -39,10 +39,12 @@ export const config = {
                 { from: '2025-10-01', ore: 40 },
                 { from: '2027-01-01', ore: 45 },
             ],
-            // Påslag fra strømleverandøren i øre/kWh eks. mva (står det inkl.
-            // mva hos leverandøren, del på 1,25).
-            markupOre: 0 as number,
-            // Merverdiavgift (0 i Nordland, Troms og Finnmark).
+            // Strømavtalen («Strøm til spotpris»), inkl. mva slik leverandøren
+            // oppgir den: påslag i øre/kWh og fastbeløp i kr/mnd. Fastbeløpet
+            // tas med i summen for måneder, ikke for dager og uker.
+            markupOreInclVat: 5.9 as number,
+            monthlyFeeKr: 69 as number,
+            // Merverdiavgift på Norgespris (0 i Nordland, Troms og Finnmark).
             vat: 0.25 as number,
         },
     },

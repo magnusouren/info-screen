@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { elviaMeterValueToken } from "@/lib/env";
 import { addDays, addMonths, fetchConsumption, osloDate, osloHour } from "@/lib/elvia";
-import { pricePerKWh } from "@/lib/electricityCost";
+import { monthlyFee, pricePerKWh } from "@/lib/electricityCost";
 import type {
   ConsumptionBar,
   ConsumptionHistory,
@@ -110,13 +110,15 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    const feeNOK = period === "month" ? monthlyFee() : 0;
     const data: ConsumptionHistory = {
       period,
       offset,
       from,
       to,
       totalKWh: bars.reduce((sum, b) => sum + (b.kWh ?? 0), 0),
-      totalNOK: bars.reduce((sum, b) => sum + (b.NOK ?? 0), 0),
+      totalNOK: bars.reduce((sum, b) => sum + (b.NOK ?? 0), 0) + feeNOK,
+      feeNOK,
       bars,
     };
 

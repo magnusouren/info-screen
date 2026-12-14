@@ -12,7 +12,7 @@ export interface ConsumptionData {
   yesterdayKWh: number;
   /** Sum fra den 1. i inneværende måned (norsk tid) til siste måleverdi. */
   monthKWh: number;
-  /** Kostnad i kroner inkl. mva (Norgespris + påslag, uten nettleie). */
+  /** Kostnad i kroner inkl. mva (Norgespris + påslag, uten nettleie). monthNOK inkluderer fastbeløpet. */
   todayNOK: number;
   yesterdayNOK: number;
   monthNOK: number;
@@ -41,6 +41,9 @@ export interface ConsumptionHistory {
   from: string;
   to: string;
   totalKWh: number;
+  /** Inkluderer feeNOK. */
   totalNOK: number;
+  /** Fastbeløp fra strømleverandøren som er med i totalNOK (bare for måneder). */
+  feeNOK: number;
   bars: ConsumptionBar[];
 }

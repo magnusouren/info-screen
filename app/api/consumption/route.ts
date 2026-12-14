@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { elviaMeterValueToken } from "@/lib/env";
 import { fetchConsumption, osloDate } from "@/lib/elvia";
-import { pricePerKWh } from "@/lib/electricityCost";
+import { monthlyFee, pricePerKWh } from "@/lib/electricityCost";
 import type { ConsumptionData, ConsumptionPoint } from "@/lib/types/consumption";
 
 let cache: { data: ConsumptionData; fetchedAt: number } | null = null;
@@ -63,7 +63,7 @@ export async function GET() {
       monthKWh,
       todayNOK,
       yesterdayNOK,
-      monthNOK,
+      monthNOK: monthNOK + monthlyFee(),
       lastEnd: all.at(-1)?.end ?? null,
     };
     cache = { data, fetchedAt: Date.now() };
