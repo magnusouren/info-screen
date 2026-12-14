@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { elviaMeterValueToken } from "@/lib/env";
 import { addDays, addMonths, fetchConsumption, osloDate, osloHour } from "@/lib/elvia";
-import { costOf, monthlyFixed } from "@/lib/electricityCost";
+import { costOf, dailyFixed } from "@/lib/electricityCost";
 import type {
   ConsumptionBar,
   ConsumptionHistory,
@@ -74,6 +74,7 @@ export async function GET(request: NextRequest) {
 
     let powerNOK = 0;
     let gridNOK = 0;
+    let fixedNOK = 0;
     const add = (bar: ConsumptionBar, p: (typeof points)[number]) => {
       const c = costOf(p);
       bar.kWh = (bar.kWh ?? 0) + p.kWh;
@@ -113,9 +114,17 @@ export async function GET(request: NextRequest) {
         const bar = index.get(osloDate(new Date(p.start)));
         if (bar) add(bar, p);
       }
+      // Faste beløp fordeles per dag med måleverdier og tas med i dagens stolpe.
+      for (const [day, bar] of index) {
+        if (bar.kWh === null) continue;
+        const fixed = dailyFixed(day);
+        bar.NOK = (bar.NOK ?? 0) + fixed;
+        fixedNOK += fixed;
+      }
     }
+    // For én dag tas dagens andel med i summen, men ikke i timestolpene.
+    if (period === "day" && bars.some((b) => b.kWh !== null)) fixedNOK = dailyFixed(from);
 
-    const fixedNOK = period === "month" ? monthlyFixed() : 0;
     const data: ConsumptionHistory = {
       period,
       offset,

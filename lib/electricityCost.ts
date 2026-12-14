@@ -40,3 +40,13 @@ export function costOf(p: { start: string; kWh: number }): CostParts {
 /** Faste beløp per måned (fastbeløp hos leverandøren + fastledd i nettleien), kr inkl. mva. */
 export const monthlyFixed = (): number =>
   config.electricity.cost.monthlyFeeKr + config.electricity.cost.grid.fixedKr;
+
+/**
+ * De faste beløpene fordelt på dagene i måneden datoen (YYYY-MM-DD) hører til,
+ * slik Fjordkraft og Elvia viser kostnad per dag (219 kr / 31 dager i desember).
+ */
+export function dailyFixed(date: string): number {
+  const [y, m] = date.split("-").map(Number);
+  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return monthlyFixed() / daysInMonth;
+}
