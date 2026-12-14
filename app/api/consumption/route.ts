@@ -7,7 +7,9 @@ import type { ConsumptionData, ConsumptionPoint } from "@/lib/types/consumption"
 let cache: { data: ConsumptionData; fetchedAt: number } | null = null;
 // Elvia oppdaterer omtrent én gang i timen.
 const CACHE_TTL = 15 * 60 * 1000;
-const PRIVATE_HEADERS = { "Cache-Control": "private, max-age=900" };
+// Ikke la nettleseren lagre svaret: da vises gamle svar etter en oppdatering
+// av formatet. Serveren mellomlagrer selv, så Elvia får ikke flere kall.
+const PRIVATE_HEADERS = { "Cache-Control": "private, no-cache" };
 const ERROR_HEADERS = { "Cache-Control": "no-store" };
 
 export async function GET() {
