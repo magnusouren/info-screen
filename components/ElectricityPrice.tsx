@@ -7,6 +7,7 @@ import {
   LightbulbIcon as Lightbulb,
 } from "@phosphor-icons/react";
 import type { PricesData, HourlyPrice } from "@/lib/types/prices";
+import type { ConsumptionData } from "@/lib/types/consumption";
 import { config } from "@/lib/config";
 import PriceChartModal from "./PriceChartModal";
 import Skeleton from "./Skeleton";
@@ -91,11 +92,49 @@ function Row({ label, value }: { label: string; value: number }) {
   );
 }
 
+const kWh = (v: number) =>
+  v.toLocaleString("no-NO", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+function Consumption({ data }: { data: ConsumptionData }) {
+  return (
+    <div className="mt-3 pt-2 border-t border-border">
+      <div className="flex items-baseline text-[11px] text-text-4 uppercase tracking-widest mb-1">
+        Forbruk
+        {data.lastEnd && (
+          <span className="ml-auto normal-case tracking-normal">
+            til kl. {oslo(data.lastEnd)}
+          </span>
+        )}
+      </div>
+      <ul className="space-y-1">
+        <KWhRow label="I dag" value={data.todayKWh} />
+        <KWhRow label="I går" value={data.yesterdayKWh} />
+      </ul>
+    </div>
+  );
+}
+
+function KWhRow({ label, value }: { label: string; value: number }) {
+  return (
+    <li className="flex items-baseline gap-2 text-sm font-light">
+      <span className="text-text-3 w-14">{label}</span>
+      <span className="text-text-2 tabular-nums ml-auto">{kWh(value)}</span>
+      <span className="text-text-4 text-xs">kWh</span>
+    </li>
+  );
+}
+
 export default function ElectricityPrice() {
   const { data, error } = useCachedFetch<PricesData>(
     "prices",
     () => fetchJson<PricesData>("/api/prices"),
     { interval: 60 * 60 * 1000, maxStale: 12 * 60 * 60 * 1000 },
+  );
+  // Faktisk forbruk fra Elvia. Feiler stille (f.eks. når tokenet ikke er satt).
+  const { data: consumption } = useCachedFetch<ConsumptionData>(
+    "consumption",
+    () => fetchJson<ConsumptionData>("/api/consumption"),
+    { interval: 15 * 60 * 1000, maxStale: 6 * 60 * 60 * 1000 },
   );
   const [open, setOpen] = useState(false);
 
@@ -152,6 +191,8 @@ export default function ElectricityPrice() {
             )}
           </>
         )}
+
+        {consumption && <Consumption data={consumption} />}
       </button>
       {open && data && (
         <PriceChartModal

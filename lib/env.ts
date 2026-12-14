@@ -25,3 +25,8 @@ export const dashboardPassword = process.env.DASHBOARD_PASSWORD ?? "";
 // /api/shortcuts/* uten innloggings-cookie. Sendes som
 // «Authorization: Bearer <token>». Står den tom, er endepunktene avslått.
 export const shortcutsToken = process.env.SHORTCUTS_TOKEN ?? "";
+
+// Token for Elvias MeterValue API (faktisk strømforbruk fra AMS-måleren).
+// Opprettes på Elvia Min side → Tilganger → «Opprett token for målerverdier i API».
+// Står den tom, svarer /api/consumption med 503 og forbruket vises ikke.
+export const elviaMeterValueToken = process.env.ELVIA_METERVALUE_TOKEN ?? "";

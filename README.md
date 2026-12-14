@@ -55,3 +55,14 @@ eget token.
 Svaret er `{ "ok": true, "scene": "Kveld" }`, eller `{ "ok": false, "error": "…" }`
 med feilmelding (f.eks. ukjent scenenavn, med liste over gyldige navn).
 
+
+## Strømforbruk (Elvia)
+
+Strøm-kortet viser faktisk forbruk i dag og i går fra Elvias MeterValue API
+(samme data som Elvia Min side, oppdatert omtrent hver time, så ikke sanntid).
+
+1. Logg inn på Elvia Min side → velg hovedkontoen → fanen **Tilganger** →
+   **Opprett token for målerverdier i API**. Velg måleren og kopier tokenet
+   (det vises bare én gang).
+2. Sett det som miljøvariabelen `ELVIA_METERVALUE_TOKEN` (i Vercel og/eller
+   `.env.local`). Uten token vises ikke forbruket.
