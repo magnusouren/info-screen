@@ -125,9 +125,11 @@ export async function GET() {
   try {
     const data = await fetchLights(token);
     return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });
-  } catch {
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    console.error("Kunne ikke hente lys fra SmartThings:", detail);
     return NextResponse.json(
-      { error: "Kunne ikke hente lys fra SmartThings" },
+      { error: "Kunne ikke hente lys fra SmartThings", detail },
       { status: 502, headers: { "Cache-Control": "no-store" } }
     );
   }

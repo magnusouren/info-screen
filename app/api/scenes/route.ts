@@ -25,9 +25,11 @@ export async function GET() {
     return NextResponse.json(data, {
       headers: { "Cache-Control": "no-store" },
     });
-  } catch {
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    console.error("Kunne ikke hente scener fra SmartThings:", detail);
     return NextResponse.json(
-      { error: "Kunne ikke hente scener fra SmartThings" },
+      { error: "Kunne ikke hente scener fra SmartThings", detail },
       { status: 502, headers: { "Cache-Control": "no-store" } }
     );
   }
