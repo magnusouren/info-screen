@@ -106,9 +106,11 @@ export async function GET() {
   try {
     const data = await fetchInside(token);
     return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });
-  } catch {
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    console.error("Kunne ikke hente sensorer fra SmartThings:", detail);
     return NextResponse.json(
-      { error: "Kunne ikke hente sensorer fra SmartThings" },
+      { error: "Kunne ikke hente sensorer fra SmartThings", detail },
       { status: 502, headers: { "Cache-Control": "no-store" } }
     );
   }
